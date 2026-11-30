@@ -12,7 +12,7 @@
 <meta name="imdb-rating-endpoint" content="">
 <meta name="theme-color" content="#0b0b0f">
 <script>try{var _t=localStorage.getItem("th"),_k={neon:0,ocean:0,space:0,matrix:0,sunset:1,noir:0,ice:1,lava:0,aurora:0,mint:1,cyber:0,vhs:0,royal:0,graphite:0,paper:1},_r=document.documentElement;if(Object.prototype.hasOwnProperty.call(_k,_t)){_r.dataset.skin=_t;_r.dataset.theme=_k[_t]?"light":"dark"}else _r.dataset.theme=_t==="light"||_t==="dark"?_t:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");if(_r.dataset.theme==="light")document.querySelector('meta[name="theme-color"]').content="#f2f2f5"}catch(e){}</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23141218%22/%3E%3Cpath d=%22M16 24.5V16h8.5M39.5 16H48v8.5M48 39.5V48h-8.5M24.5 48H16v-8.5%22 fill=%22none%22 stroke=%22%23f5b041%22 stroke-width=%224.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M28.2 24.8c0-1.4 1.5-2.2 2.7-1.5l10.8 7.2c1.1.8 1.1 2.3 0 3l-10.8 7.2c-1.2.8-2.7-.1-2.7-1.5z%22 fill=%22%23f5b041%22/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="games-v36.css">
@@ -1138,7 +1138,7 @@ background:var(--paper);color:var(--tx);border-color:var(--line);font-size:1.25r
  const E=window.__adm={err:[],net:[],delay:0,vit:{cls:0,lt:0,ltms:0,inp:0}},v=E.vit;
  const push=(a,o)=>{a.push(o);if(a.length>80) a.shift();};
  const journalKey="adm:log",settingKey="adm:log:enabled";
- const build = "8a66109dd569", htmlBytes = Number("000000552018"),expectedCache="kadry-v39";
+ const build = "ff12e0186f8a", htmlBytes = Number("000000551627"),expectedCache="kadry-v40";
  const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
  const embedded=window.top!==window,maxRows=200,maxBytes=200*1024;
  const read=key=>{try {return localStorage.getItem(key);} catch(e) {return null;}};
@@ -1974,7 +1974,6 @@ async function renderFriendPage() {
     <div class="pf-head"><span class="pf-av" ${avStyle(friend)}>${p.avatar_url?"":esc(name[0].toUpperCase())}</span>
       <div class="pf-name"><h2 id="friendName" tabindex="-1">${esc(name)}</h2><div class="meta">${esc(matchText(comparison))}</div></div></div>
     </div>
-    ${p.bio?'<p class="pf-bio">'+esc(p.bio)+'</p>':""}
     ${profileDetails37(p)}
     <div class="mstats"><span><b id="friendCount">—</b><small class="friend-count-word37">друзей</small></span><span><b id="friendWatched">—</b>просмотрено</span>
       <span><b id="friendWant">—</b>хочу посмотреть</span><span><b id="friendTv">—</b><small class="friend-tv-word37">сериалов просмотрено</small></span></div>
@@ -2448,11 +2447,11 @@ async function renderColls(reload) {
  const c=(colls||[]).find(x=>x.id===colOpen),names=x=>esc([x.owner,...x.members.map(y=>y.user_id)].map(whoName).join(", "));
  if(!c) {
   colOpen=null;
-  v.innerHTML=`<div class="greet"><h2>Общие коллекции</h2><button class="main" data-c="new">Новая коллекция</button></div>${colls.length?`<div class="fr-grid">${colls.map(x=>`<div class="panel"><h3>${esc(x.name)}</h3><div class="meta">Фильмов: ${x.items.length} · участники: ${names(x)}</div><div class="acts" style="margin-top:10px"><button class="main" data-co="${x.id}">Открыть</button></div></div>`).join("")}</div>`:`<div class="nudge">Коллекций пока нет. Создайте, например, «Фильмы на выходные», и пригласите друга: вы оба сможете добавлять туда фильмы.</div>`}`;
+  v.innerHTML=`<header class="collection-head40"><h2>${cinemaIcon("collections")} Общие коллекции</h2><button class="main" data-c="new">${cinemaIcon("plus")} Новая коллекция</button></header>${colls.length?`<div class="fr-grid">${colls.map(x=>`<div class="panel"><h3>${esc(x.name)}</h3><div class="meta">Фильмов: ${x.items.length} · участники: ${names(x)}</div><div class="acts" style="margin-top:10px"><button class="main" data-co="${x.id}">Открыть</button></div></div>`).join("")}</div>`:`<div class="nudge">Коллекций пока нет. Создайте, например, «Фильмы на выходные», и пригласите друга: вы оба сможете добавлять туда фильмы.</div>`}`;
   return;
  }
  const mine=c.owner===userId,inv=(friends||[]).filter(f=>f.id!==c.owner&&!c.members.some(y=>y.user_id===f.id));
- v.innerHTML=`<button class="lnk" data-c="back">← Все коллекции</button><div class="greet"><h2>${esc(c.name)}</h2><span class="meta">Участники: ${names(c)}</span></div>
+ v.innerHTML=`<button class="lnk" data-c="back">← Все коллекции</button><header class="collection-head40"><h2>${cinemaIcon("collections")} ${esc(c.name)}</h2><span class="meta">Участники: ${names(c)}</span></header>
     <div class="bar" style="margin:0 0 12px"><input id="colQ" placeholder="Найти фильм и добавить в коллекцию" style="flex:1;min-width:200px"><button class="main" data-c="find">Искать</button></div><div id="colRes"></div>
     ${c.items.length?c.items.map(x=>`<div class="panel" style="display:flex;gap:12px;align-items:center;margin-bottom:8px;padding:10px">${x.poster?`<img src="${IMG}${esc(x.poster)}" alt="" style="width:44px;border-radius:6px">`:""}<div style="flex:1;min-width:0"><button class="lnk" data-tid="${x.tmdb_id}" data-mt="${x.media_type}" style="padding:0;color:var(--tx);font-weight:700;text-align:left">${esc(x.title)}</button> <span class="meta">${esc(x.year||"")}</span><div class="meta">Добавил(а): ${esc(whoName(x.added_by))}</div></div>${mine||x.added_by===userId?`<button data-ci="${x.id}">Убрать</button>`:""}</div>`).join(""):`<div class="nudge">Коллекция пуста. Найдите фильм выше и добавьте.</div>`}
     <div class="panel" style="margin-top:14px">${mine&&inv.length?`<div class="bar" style="margin:0 0 12px"><select id="colFr">${inv.map(f=>`<option value="${f.id}">${esc(fName(f))}</option>`).join("")}</select><button data-c="inv">Пригласить друга</button></div>`:""}${mine?`<button data-c="del">Удалить коллекцию</button>`:`<button data-c="leave">Выйти из коллекции</button>`}${mine&&!friends?.length?`<div class="meta">Чтобы пригласить участников, сначала добавьте друзей в профиле.</div>`:""}</div>`;
@@ -3838,10 +3837,9 @@ function renderProfile(previewTab) {
     <div class="pf-head">
       <button class="pf-av" id="pfAv" style="${av}" aria-label="Сменить аватар">${profile.avatar_url?"":esc(name[0].toUpperCase())}<span>Изменить</span></button>
       <div class="pf-name"><h2>${esc(name)}${pinsHtml()}</h2><div class="meta">${esc(userEmail)}</div></div>
-      <div class="pf-actions"><button id="pfBn" type="button">Сменить баннер</button><button id="pfEdit" type="button">Редактировать</button></div>
+      <div class="pf-actions"><button id="pfBn" type="button">${cinemaIcon("image")} Сменить баннер</button><button id="pfEdit" type="button">${cinemaIcon("edit")} Редактировать</button></div>
     </div>
     </div>
-    <p class="pf-bio ${profile.bio?"":"none"}">${profile.bio?esc(profile.bio):"Расскажите о себе: нажмите «Редактировать»."}</p>
     ${profileDetails37(profile)}
     ${gl.length?`<div>${gl.slice(0,5).map(([g])=>`<span class="chip2">${esc(g)}</span>`).join("")}</div>`:""}
     <div class="mstats">
@@ -3853,7 +3851,7 @@ function renderProfile(previewTab) {
       <span><b>${w.filter(m=>m.media_type==="tv").length}</b>${word37(w.filter(m=>m.media_type==="tv").length,"series")}</span>
       <span><b>${w.filter(m=>/мультфильм|анимац/i.test(m.genres||"")).length}</b>анимация</span>
     </div>
-    <div class="pf-tabs" id="pfTabs"><button data-pt="overview">Обзор</button><button data-pt="stats">Статистика</button><button data-pt="friends">Друзья<span class="cnt" id="pfFrCnt" hidden></span></button><button data-pt="ach">Достижения<span class="cnt">${achList().filter(a=>a.lv).length}</span></button><button data-pt="map">Карта</button><button data-pt="activity">Активность</button></div>
+    <div class="pf-tabs" id="pfTabs"><button data-pt="overview">${cinemaIcon("grid")} Обзор</button><button data-pt="stats">${cinemaIcon("blind")} Статистика</button><button data-pt="friends">${cinemaIcon("handshakes")} Друзья<span class="cnt" id="pfFrCnt" hidden></span></button><button data-pt="ach">${cinemaIcon("award")} Достижения<span class="cnt">${achList().filter(a=>a.lv).length}</span></button><button data-pt="map">${cinemaIcon("atlas")} Карта</button><button data-pt="activity">${cinemaIcon("activity")} Активность</button></div>
     <div id="pfBody"></div>`;
  const body={
   overview:()=>`
@@ -6295,7 +6293,7 @@ function admLoadGate34(){
  const allowed=document.querySelector('meta[name="admin-email"]')?.content.split(",").some(value=>value.trim().toLowerCase()===userEmail.toLowerCase());
  if(!allowed){history.replaceState(null,"",location.pathname+location.search);toast("Нет доступа к админ-панели");return;}
  const script=document.createElement("script");
- script.src="admin-v39.js";
+ script.src="admin-v40.js";
  script.onerror=()=>{script.remove();admLoad34=null;toast("Модуль админки не загрузился. Откройте #admin ещё раз.");};
  admLoad34=script;
  document.head.append(script);

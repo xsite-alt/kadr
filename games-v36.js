@@ -25,6 +25,18 @@ const cinemaDeck = [
 ].map(([id,title,alias,year,poster,emoji,cast,clue,director,detail])=>({id,title,alias,year,poster,emoji,cast:cast.split("|"),clue,director,detail}));
 
 const cinemaIconPaths = {
+ home:"M3 10.5 12 3l9 7.5M5.5 9v11h5v-5h3v5h5V9",
+ collections:"M3 7h8l2 2h8v10H3zM5 7V4h7l2 2h5",
+ image:"M3 4h18v16H3zM4 16l5-5 4 4 3-3 4 4M15.5 8h.01",
+ edit:"M14 5l5 5M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z",
+ award:"M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-2 5 2-2-7",
+ activity:"M3 12h4l3-6 4 12 3-6h4",
+ plus:"M12 5v14M5 12h14",
+ discord:"M9 6l-3 1c-2 3-3 6-3 9 2 1.5 4 2 5 2l1-2m6-10 3 1c2 3 3 6 3 9-2 1.5-4 2-5 2l-1-2M8 15q4 2 8 0M9 12h.01M15 12h.01",
+ telegram:"m3 11 18-7-3 16-6-5-3 3v-5zM9 13l8-6",
+ letterboxd:"M3 7h18v10H3zM7 12h.01M12 12h.01M17 12h.01",
+ copy:"M8 8h12v12H8zM16 4H4v12",
+ external:"M13 5h6v6m0-6-9 9m7-1v6H5V7h6",
  games:"M7 7h10a4 4 0 0 1 4 3l1 5a2.4 2.4 0 0 1-4 2l-2-2H8l-2 2a2.4 2.4 0 0 1-4-2l1-5a4 4 0 0 1 4-3z M7 9v5m-2-2h4m6-1h.01m3 2h.01",
  mind:"M12 2v4m0 12v4M2 12h4m12 0h4M12 6l2 4 4 2-4 2-2 4-2-4-4-2 4-2z",
  "odd-actor":"M9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20v-3a6 6 0 0 1 10-4m2 2 6 6m0-6-6 6",
@@ -461,6 +473,12 @@ function cinemaClearLink() {
  }
 }
 function cinemaInit() {
+ for(const [tab,key] of [["home","home"],["recs","mind"],["colls","collections"]]){
+  for(const button of document.querySelectorAll(`#tabs [data-t="${tab}"],#bnav [data-t="${tab}"]`)){
+   button.querySelector("svg")?.remove();
+   button.insertAdjacentHTML("afterbegin",cinemaIcon(key));
+  }
+ }
  for(const [query,key] of [[':is(#tabs,#bnav) [data-t="watchlist"]',"watch"],[':is(#tabs,#bnav) [data-t="watched"]',"seen"],['[data-m="feedback"]',"feedback"]]){
   for(const el of document.querySelectorAll(query)){
    el.querySelector("svg")?.remove();

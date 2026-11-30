@@ -46,15 +46,25 @@ function discordName39(value) {
  return /^[a-z0-9_.]{2,32}$/.test(name)&&!name.includes("..")?name:"";
 }
 function profileDetails37(row) {
- const data=profilePresentation37(row),links=Object.entries(profileNetworks37).map(([key,network])=>{
+ const data=profilePresentation37(row);
+ const links=Object.entries(profileNetworks37).map(([key,network])=>{
   const href=profileUrl37(key,data[key]);
   const nick=key==="discord"&&!href?discordName39(data[key]):"";
-  if(nick)return `<button type="button" class="discord-copy39" data-discord-name="${esc(nick)}" aria-label="Скопировать Discord: ${esc(nick)}">Discord · ${esc(nick)}</button>`;
-  return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${network.label} ↗</a>`:"";
+  const icon=cinemaIcon(key==="site"?"chain":key);
+  if(nick)return `<button type="button" class="discord-copy39" data-discord-name="${esc(nick)}" aria-label="Скопировать ник Discord: ${esc(nick)}">${icon}<span>${esc(nick)}</span>${cinemaIcon("copy")}</button>`;
+  return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${icon}<span>${network.label}</span>${cinemaIcon("external")}</a>`:"";
  }).join("");
- return data.motto||data.favorites||links?`<div class="pf-custom37">${data.motto?`<strong>${esc(String(data.motto).slice(0,80))}</strong>`:""}
-  ${data.favorites?`<span><small>Кино, к которому возвращаюсь</small> ${esc(String(data.favorites).slice(0,120))}</span>`:""}
-  ${links?`<nav aria-label="Ссылки профиля">${links}</nav>`:""}</div>`:"";
+ const bio=row.bio||"";
+ const about=bio||data.motto||data.favorites;
+ if(!about&&!links)return "";
+ return `<div class="pf-custom37">
+  ${about?`<div class="pf-about40">
+   ${data.motto?`<strong>${esc(String(data.motto).slice(0,80))}</strong>`:""}
+   ${bio?`<p class="pf-bio">${esc(bio)}</p>`:""}
+   ${data.favorites?`<div><small>Кино, к которому возвращаюсь</small> ${esc(String(data.favorites).slice(0,120))}</div>`:""}
+  </div>`:""}
+  ${links?`<nav aria-label="Ссылки профиля">${links}</nav>`:""}
+ </div>`;
 }
 function profileEditor37() {
  const dialog=$("#pfDlg"), owner=userId,data=profilePresentation37(profile);
