@@ -1158,7 +1158,7 @@ html[data-skin] #app #mapS > div {background-color:var(--paper);border-radius:8p
   const E = window.__adm = { err: [], net: [], delay: 0, vit: { cls: 0, lt: 0, ltms: 0, inp: 0 } }, v = E.vit;
   const push = (a, o) => { a.push(o); if (a.length > 80) a.shift(); };
   const journalKey = "adm:log", settingKey = "adm:log:enabled";
-  const build = "5463881cc7a2", htmlBytes = Number("000000973016"), expectedCache = "kadry-v30-telegram";
+  const build = "2cd7cb790ce2", htmlBytes = Number("000000980213"), expectedCache = "kadry-v31";
   const session = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
   const embedded = window.top !== window, maxRows = 200, maxBytes = 200 * 1024;
   const read = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -3508,42 +3508,61 @@ function feedbackDesk30(host,admin,snapshot) {
   panel.className="fb30";
   host.replaceChildren?.(panel);
   if(panel.parentNode!==host){host.textContent="";host.append(panel);}
-  panel.innerHTML=`<header class="fb30-head"><div><h2>${admin?"Входящие заявки":"Обратная связь"}</h2>
-    <p class="meta">${admin?"Ошибки, идеи и переписка с пользователями.":"Предложи идею или расскажи, что пошло не так."}</p></div>
+  panel.innerHTML=`<header class="fb30-head"><div class="fb31-title"><span class="fb31-mark" aria-hidden="true">▶</span><div>
+    <h2>${admin?"Входящие заявки":"Обратная связь"}</h2>
+    <p class="meta">${admin?"Ошибки, идеи и ответы":"Расскажи, что сломалось или чего не хватает."}</p></div></div>
     ${admin?"":'<button type="button" data-fb-close aria-label="Закрыть">✕</button>'}</header>
-    <div class="fb30-bar"><button type="button" data-fb-list>${admin?"Все заявки":"Мои заявки"}</button>
-    ${admin?"":'<button type="button" class="main" data-fb-new>Новая заявка</button>'}
-    ${!admin&&feedbackBot30()?'<button type="button" data-fb-telegram>Telegram</button>':""}</div><div class="fb30-body"></div>`;
+    <nav class="fb30-bar fb31-nav" aria-label="Разделы обратной связи">
+    <button type="button" data-fb-list>${admin?"Входящие":"Мои заявки"}</button>
+    ${!admin&&feedbackBot30()?'<button type="button" data-fb-telegram>Telegram</button>':""}
+    ${admin?"":'<button type="button" class="main" data-fb-new><span aria-hidden="true">＋</span> Новая заявка</button>'}
+    </nav><div class="fb30-body"></div>`;
   const body=panel.querySelector(".fb30-body"), size=20, close=panel.querySelector("[data-fb-close]");
-  let generation=0, screen="", page=0, shown=[];
+  let generation=0, screen="", page=0, shown=[], filterKind="", filterState="";
+  const statusOptions=()=>Object.entries(feedbackStates30).map(([key,label])=>
+    `<option value="${key}" ${filterState===key?"selected":""}>${label}</option>`).join("");
+  const filters=`<div class="fb31-filters"><label>Тип<select name="kind" aria-label="Тип заявки">
+    <option value="">Все типы</option><option value="bug">Ошибки</option><option value="idea">Идеи</option></select></label>
+    <label>Статус<select name="state" aria-label="Статус заявки"></select></label></div>`;
+  const kindName=item=>item.kind==="bug"?"Ошибка":"Идея";
   const active=token=>panel.isConnected&&owner===userId&&token===generation;
   const layout=(view,html)=>{
     screen=view;body.innerHTML=html;
-    panel.querySelector("[data-fb-list]").setAttribute("aria-pressed",String(view==="list"));
+    panel.querySelector("[data-fb-list]").setAttribute("aria-pressed",String(view==="list"||view==="thread"));
     panel.querySelector("[data-fb-new]")?.setAttribute("aria-pressed",String(view==="new"));
     panel.querySelector("[data-fb-telegram]")?.setAttribute("aria-pressed",String(view==="telegram"));
     return ++generation;
   };
   async function list(reset=true) {
     if(reset){page=0;shown=[];}
-    const token=layout("list",'<p role="status" class="meta">Загружаем заявки…</p>');
+    const token=layout("list",filters+'<div class="fb31-results"><p role="status" class="meta">Загружаем заявки…</p></div>');
+    const kind=body.querySelector('[name="kind"]'), state=body.querySelector('[name="state"]'), results=body.querySelector(".fb31-results");
+    state.innerHTML='<option value="">Все статусы</option>'+statusOptions();
+    kind.value=filterKind;
+    kind.onchange=()=>{filterKind=kind.value;list();body.querySelector('[name="kind"]').focus();};
+    state.onchange=()=>{filterState=state.value;list();body.querySelector('[name="state"]').focus();};
     try{
-      let query=sb.from("site_feedback").select("id,kind,message,status,created_at,updated_at,sender_nickname,diagnostics,screenshot_path");
+      let query=sb.from("site_feedback").select("id,kind,message,status,updated_at,sender_nickname");
       if(!admin)query=query.eq("user_id",owner);
+      if(filterKind)query=query.eq("kind",filterKind);
+      if(filterState)query=query.eq("status",filterState);
       const {data,error}=await query.order("updated_at",{ascending:false}).order("id").range(page*size,page*size+size-1);
       if(!active(token))return;
       if(error)throw error;
       if(data.length===size)page++;
       shown=[...new Map([...shown,...data].map(ticket=>[ticket.id,ticket])).values()];
-      body.innerHTML=(shown.length?`<div class="fb30-tickets">${shown.map((item,index)=>`<button type="button" data-ticket="${index}">
-        <span class="fb30-row"><strong>${item.kind==="bug"?"Ошибка":"Идея"}</strong><span class="fb30-state" data-state="${esc(item.status)}">${feedbackState30(item.status)}</span></span>
-        <span class="fb30-snippet">${esc(item.message)}</span>
-        <small class="meta">${admin?esc(item.sender_nickname||"Без ника")+" · ":""}${esc(feedbackDate30(item.updated_at))}</small></button>`).join("")}</div>`:
-        `<div class="fb30-empty"><b>Заявок пока нет</b><p class="meta">${admin?"Новые обращения появятся здесь.":"Здесь появятся история и ответы после первой заявки."}</p></div>`)+
+      results.innerHTML=(shown.length?`<div class="fb30-tickets">${shown.map((item,index)=>`<button type="button" data-ticket="${index}">
+        <span class="fb31-kind" data-kind="${esc(item.kind)}" aria-hidden="true">${item.kind==="bug"?"!":"✦"}</span>
+        <span class="fb31-ticket-copy"><strong class="fb30-snippet">${esc(item.message)}</strong>
+        <small class="meta">${kindName(item)} · ${admin?esc(item.sender_nickname||"Без ника")+" · ":""}${esc(feedbackDate30(item.updated_at))}</small></span>
+        <span class="fb30-state" data-state="${esc(item.status)}">${feedbackState30(item.status)}</span>
+        <span class="fb31-arrow" aria-hidden="true">›</span></button>`).join("")}</div>`:
+        `<div class="fb30-empty"><b>${filterKind||filterState?"Заявок по таким фильтрам нет":"Заявок пока нет"}</b>
+        <p class="meta">${filterKind||filterState?"Попробуйте выбрать другой тип или статус.":admin?"Новые обращения появятся здесь.":"Здесь появятся история и ответы после первой заявки."}</p></div>`)+
         (data.length===size?'<button type="button" data-fb-more>Загрузить ещё</button>':"");
       body.querySelectorAll("[data-ticket]").forEach(button=>button.onclick=()=>thread(shown[+button.dataset.ticket].id));
       const more=body.querySelector("[data-fb-more]");if(more)more.onclick=()=>list(false);
-    }catch(error){if(active(token))body.innerHTML='<p role="status">Заявки не загрузились. Проверьте подключение и наличие миграции v30.</p><button type="button" data-retry>Повторить</button>';
+    }catch(error){if(active(token))results.innerHTML='<p role="status">Заявки не загрузились. Проверьте подключение и наличие миграции v30.</p><button type="button" data-retry>Повторить</button>';
       if(active(token))body.querySelector("[data-retry]").onclick=()=>list();}
   }
   async function thread(id,draft="") {
@@ -3553,7 +3572,8 @@ function feedbackDesk30(host,admin,snapshot) {
       if(!active(token))return;
       if(ticketResult.error||!ticketResult.data)throw Error("Заявка недоступна");
       const item=ticketResult.data;
-      body.innerHTML=`<div class="fb30-row"><h3>${item.kind==="bug"?"Сообщение об ошибке":"Идея для сайта"}</h3>
+      body.innerHTML=`<button type="button" class="fb31-back" data-back>← К заявкам</button>
+      <div class="fb30-row fb31-thread-head"><div><p class="meta">${item.kind==="bug"?"Сообщение об ошибке":"Идея для сайта"}</p><h3>${esc(item.message.split(/\r?\n/)[0].slice(0,110))}</h3></div>
         <span class="fb30-state" data-state="${esc(item.status)}">${feedbackState30(item.status)}</span></div>
         ${admin?`<p class="meta">Отправитель · ${esc(item.sender_nickname||"Без ника")}</p>`:""}
         <div class="fb30-chat" aria-label="Переписка" tabindex="0"></div>
@@ -3565,7 +3585,16 @@ function feedbackDesk30(host,admin,snapshot) {
         <p class="meta" role="status"></p>`;
       const chat=body.querySelector(".fb30-chat"), status=body.querySelector("[role=status]"), form=body.querySelector("form");
       const field=form?.elements.reply;
-      if(field)field.value=draft;
+      body.querySelector("[data-back]").onclick=async()=>{await list();if(screen==="list"){
+        const index=shown.findIndex(ticket=>ticket.id===id);
+        (body.querySelector(`[data-ticket="${index}"]`)||panel.querySelector("[data-fb-list]")).focus();
+      }};
+      if(field){
+        field.value=draft;
+        field.onkeydown=event=>{
+          if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();form.requestSubmit();}
+        };
+      }
       body.querySelector("[data-refresh]").onclick=()=>thread(id,field?.value||"");
       let saving=false, pending=null;
       const send=async nextState=>{
@@ -3573,6 +3602,7 @@ function feedbackDesk30(host,admin,snapshot) {
         if(saving||(!reply&&!nextState))return;
         const key=JSON.stringify([reply,nextState]), requestId=pending?.key===key?pending.id:feedbackUuid30();
         pending={key,id:requestId};saving=true;status.textContent="Отправляем…";
+        if(field)field.readOnly=true;
         const buttons=[...panel.querySelectorAll("button:not([disabled])")];
         buttons.forEach(button=>button.disabled=true);
         try{
@@ -3580,7 +3610,7 @@ function feedbackDesk30(host,admin,snapshot) {
           if(error)throw error;
           if(active(token))thread(id,nextState?field?.value||"":"");
         }catch(error){if(active(token))status.textContent="Ответ не отправился. Попробуйте ещё раз.";}
-        finally{saving=false;buttons.forEach(button=>button.disabled=false);}
+        finally{saving=false;if(field)field.readOnly=false;buttons.forEach(button=>button.disabled=false);}
       };
       if(form)form.onsubmit=event=>{event.preventDefault();send(null);};
       body.querySelectorAll("[data-fb-state]").forEach(button=>button.onclick=()=>send(button.dataset.fbState));
@@ -3604,7 +3634,7 @@ function feedbackDesk30(host,admin,snapshot) {
         let count=0;
         const messages=[];
         const bubble=(part,initial=false)=>`<article class="fb30-bubble ${part.actor===(admin?"admin":"user")?"mine":""}">
-          <span class="meta">${part.actor==="admin"?"Команда сайта":admin?"Автор заявки":"Вы"} · ${esc(feedbackDate30(part.created_at))}</span>
+          <div class="fb31-byline"><strong>${part.actor==="admin"?"Команда сайта":admin?"Автор заявки":"Вы"}</strong><time datetime="${esc(part.created_at)}">${esc(feedbackDate30(part.created_at))}</time></div>
           ${part.status?`<small class="fb30-state" data-state="${esc(part.status)}">${feedbackState30(part.status)}</small>`:""}
           <p>${esc(part.body)}</p>${initial&&item.screenshot_path?'<button type="button" data-screenshot>Показать скриншот</button>':""}
           ${initial&&item.diagnostics?`<details><summary>Контекст ошибки</summary><pre>${esc(feedbackSnapshotText(item.diagnostics))}</pre></details>`:""}</article>`;
@@ -3639,7 +3669,7 @@ function feedbackDesk30(host,admin,snapshot) {
       if(active(token))body.querySelector("[data-back]").onclick=()=>list();}
   }
   function telegram() {
-    const href=feedbackBot30(), token=layout("telegram",`<div class="fb30-empty"><h3>Обратная связь в Telegram</h3>
+    const href=feedbackBot30(), token=layout("telegram",`<div class="fb30-empty fb31-telegram"><span class="fb31-kind" aria-hidden="true">↗</span><h3>Обратная связь в Telegram</h3>
       <p>В боте можно создать заявку и продолжить переписку. Привяжите аккаунт сайта, чтобы увидеть заявки из обоих каналов в одной истории.</p>
       <a href="${href}" target="_blank" rel="noopener">Открыть бота</a>
       <button type="button" data-link>Получить ссылку для привязки</button>
@@ -7582,8 +7612,20 @@ async function admFeedbackCheck30() {
     const dialog=$("#feedbackDlg");
     await waiting(()=>dialog.querySelector("[data-ticket]"),"История заявок недоступна");
     check(dialog.querySelectorAll("[data-ticket]").length===1&&!dialog.textContent.includes("Чужая заявка"),"История не ограничена автором");
+    const filter=dialog.querySelector('.fb31-filters [name="kind"]');
+    filter.value="idea";filter.dispatchEvent(new Event("change"));
+    await waiting(()=>dialog.textContent.includes("Заявок по таким фильтрам нет"),"Фильтр не применился");
+    const restore=dialog.querySelector('.fb31-filters [name="kind"]');
+    restore.value="bug";restore.dispatchEvent(new Event("change"));
+    await waiting(()=>dialog.querySelector("[data-ticket]"),"Фильтр не вернул заявку");
     dialog.querySelector("[data-ticket]").click();
     await waiting(()=>dialog.querySelector(".fb30-bubble"),"Чат не открылся");
+    check(dialog.querySelector("[data-fb-list]").getAttribute("aria-pressed")==="true","Вкладка истории не активна в чате");
+    dialog.querySelector("[data-back]").click();
+    await waiting(()=>dialog.querySelector("[data-ticket]"),"Возврат к заявкам не работает");
+    check(dialog.querySelector('.fb31-filters [name="kind"]').value==="bug","Фильтр не восстановился");
+    dialog.querySelector("[data-ticket]").click();
+    await waiting(()=>dialog.querySelector(".fb30-bubble"),"Чат не открылся после возврата");
     dialog.querySelector("textarea").value="Повторяется на другом экране";
     dialog.querySelector('button[type="submit"]').click();
     await waiting(()=>dialog.querySelector(".fb30-chat")?.textContent.includes("Повторяется"),"Ответ автора не появился");
@@ -7598,7 +7640,7 @@ async function admFeedbackCheck30() {
     inbox.querySelector('[data-fb-state="fixed"]').click();
     await waiting(()=>inbox.querySelector(".fb30-chat [data-state=fixed]"),"Статус не появился в чате");
     check(calls===2,"Некорректное число отправок");
-    return "История автора, переписка, ник и изменение статуса · 2 локальные отправки";
+    return "История, фильтры, возврат из чата, переписка, ник и статус · 2 локальные отправки";
   }finally{$("#feedbackDlg")?.close();inbox?.remove();sb.from=oldFrom;sb.rpc=oldRpc;}
 }
 async function admModernGames30() {
@@ -12471,6 +12513,56 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 .tr-card30 .tr-quiz30{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;background:var(--field)}
 .tr-card30 .tr-quiz30 button{min-height:37px}
 .tr-card30 .tr-f{flex-wrap:wrap}
+</style>
+<style id="fb31css">
+#feedbackDlg{width:min(820px,calc(100% - 20px));border:1px solid #b9783c70;box-shadow:0 24px 90px #0009}
+.fb30{--fb-amber:#ffb55c;--fb-edge:#b9783c48;--fb-layer:color-mix(in srgb,var(--fb-amber) 6%,var(--field));gap:0}
+.fb30 .fb30-head{padding:10px 0 23px;background:radial-gradient(ellipse at 10% 0%,#ffac331e,transparent 65%)}
+.fb31-title{display:flex;gap:13px;align-items:center}
+.fb31-title h2,.fb31-thread-head h3{text-align:start;overflow-wrap:anywhere}
+.fb31-mark,.fb31-kind{display:grid;place-items:center;flex:none;width:40px;aspect-ratio:1;border:1px solid var(--fb-edge);border-radius:11px;background:var(--fb-layer);color:var(--tx);font-weight:800}
+.fb31-mark{background:var(--fb-amber);color:#201507;border-color:transparent;box-shadow:0 0 24px #ffad492c}
+.fb30 .fb31-nav{margin:0 0 16px;padding:5px;gap:4px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.fb31-nav button:not([data-fb-new]){border:1px solid transparent;background:transparent;min-height:40px;padding-inline:12px}
+.fb31-nav button[aria-pressed=true]:not([data-fb-new]){border-color:var(--fb-edge);background:var(--fb-layer)}
+.fb30 [data-fb-new]{margin-inline-start:auto;min-height:40px}
+.fb30 .main{background:var(--fb-amber);color:#201507;border-color:transparent}
+.fb30 [data-fb-close]{min-width:40px;min-height:40px}
+.fb31-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.fb31-filters label{display:grid;gap:4px;min-width:118px;font-size:.8rem;color:var(--mut)}
+.fb31-filters select{min-height:38px;padding-inline:10px}
+.fb30 .fb30-tickets button{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:11px;min-height:68px}
+.fb31-ticket-copy{display:grid;gap:3px;min-width:0}
+.fb31-kind[data-kind=bug]{border-color:#e377634f;background:#e3776326}
+.fb31-arrow{font-size:1.4rem;color:var(--mut)}
+.fb30-state{width:fit-content;background:var(--paper);white-space:nowrap}
+.fb30-state[data-state=planned]{border-color:var(--fb-amber)}
+.fb30-state[data-state=fixed]{border-color:#459d75}
+.fb30-state[data-state=closed]{border-style:dashed}
+.fb31-back{margin:0 0 10px}
+.fb31-thread-head{align-items:start;padding-block:6px}
+.fb31-thread-head>div{min-width:0;flex:1 1 180px}
+.fb31-thread-head h3{font-size:1.14rem}
+.fb30 .fb30-chat{min-height:130px;max-height:min(44vh,420px);gap:12px;padding:14px;background:linear-gradient(145deg,var(--fb-layer),var(--field))}
+.fb30 .fb30-bubble{padding:10px 12px;max-width:94%;border-bottom-left-radius:4px}
+.fb30 .fb30-bubble.mine{background:var(--fb-layer);border-color:var(--fb-edge);border-bottom-left-radius:12px;border-bottom-right-radius:4px}
+.fb31-byline{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;margin-bottom:4px;font-size:.78rem}
+.fb31-byline time{color:var(--mut)}
+.fb30-bubble details{margin-top:8px}
+.fb30 .fb30-reply{border:1px solid var(--line);border-radius:12px;padding:9px;background:var(--field)}
+.fb30-reply textarea{resize:vertical}
+.fb31-telegram{background:var(--fb-layer)}
+@media(max-width:520px){
+ .fb30 .fb30-head{padding-bottom:14px}
+ .fb31-title{gap:8px}
+ .fb31-title p{font-size:.78rem}
+ .fb30 .fb30-tickets button{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:8px}
+ .fb31-ticket-copy{grid-column:2/-1}
+ .fb30-tickets .fb30-state{grid-column:2;grid-row:2}
+ .fb31-arrow{grid-column:3;grid-row:2;line-height:1}
+ .fb31-filters label{flex:1 1 100px;min-width:0}
+ .fb30 [data-fb-new]{margin-inline-start:0}
+}
 </style>
 </body>
 </html>
