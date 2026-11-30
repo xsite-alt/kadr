@@ -13,9 +13,10 @@ import uuid
 from datetime import datetime, timezone
 
 LOG = logging.getLogger("feedback")
-STATES = {"open": "Открыта", "planned": "Займусь этим", "fixed": "Исправлено", "closed": "Закрыта"}
+STATES = {"open": "Открыта", "planned": "Займусь этим", "fixed": "Исправлено", "closed": "Закрыта",
+          "interesting": "Интересно", "accepted": "Будет добавлено", "need_details": "Нужны подробности"}
 
-SITE_URL = "https://xkohb.github.io/movies/"
+SITE_URL = "https://xsite-alt.github.io/kadr/"
 
 
 def button(text, action):
@@ -26,11 +27,16 @@ def keyboard(*rows):
     return {"inline_keyboard": rows}
 
 
-def ticket_buttons(ticket, admin=False):
+def ticket_buttons(ticket, admin=False, kind=None):
     rows = [[button("✍️ Ответить", "reply:" + ticket)]]
     if admin:
         rows.append([button("◉ Займусь этим", "planned:" + ticket), button("✓ Исправлено", "fixed:" + ticket)])
+        if kind == "idea":
+            rows.append([button("Интересно", "interesting:" + ticket), button("Будет добавлено", "accepted:" + ticket)])
+        rows.append([button("Нужны подробности", "need_details:" + ticket)])
         rows.append([button("Закрыть", "closed:" + ticket), button("Открыть снова", "open:" + ticket)])
+    if not admin:
+        rows.append([{"text": "Открыть переписку на сайте ↗", "url": SITE_URL + "#feedback-" + ticket}])
     rows.append([button("‹ Меню", "menu")])
     return keyboard(*rows)
 
@@ -167,7 +173,8 @@ class Bridge:
                 title = "🎟 Новое сообщение" if admin else "🎬 Ответ команды сайта"
                 content = f"{title}\n\n{content}"
             try:
-                self.send(chat, content, ticket, ticket_buttons(ticket, admin))
+                kind = "idea" if head.startswith("Идея · ") else None
+                self.send(chat, content, ticket, ticket_buttons(ticket, admin, kind))
             except RemoteError as error:
                 if error.service != "Telegram":
                     raise
@@ -255,7 +262,7 @@ class Bridge:
                     title = "🔴 Ошибка" if item.get("kind") == "bug" else "💡 Идея"
                     state = STATES.get(item["status"], STATES["open"])
                     self.screen(chat, f"{title} · {state}\n\n{item['message']}",
-                                ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin))
+                                ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin, item.get("kind")))
                 else:
                     error_text = "Заявки больше нет в списке недавних."
             elif action == "reply":

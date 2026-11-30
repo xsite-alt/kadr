@@ -1,0 +1,44 @@
+.cinema-icon{width:1.2em;height:1.2em;display:inline-block;flex:none;vertical-align:-.19em}
+#tabs .cinema-icon,#meMenu .cinema-icon,[data-fb-list] .cinema-icon{margin-inline-end:.42em}
+#games .gm-c i.cinema-card-icon{display:grid;place-items:center;width:43px;height:43px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--acc) 10%,var(--field));color:var(--acc);text-shadow:none}
+#games .gm-c i.cinema-card-icon .cinema-icon{width:25px;height:25px}
+#games .gm-c:not(:disabled):hover .cinema-card-icon{border-color:var(--acc)}
+.cinema-menu-feature{display:flex;align-items:end;justify-content:space-between;gap:18px;padding:clamp(15px,4vw,28px);margin-bottom:14px;border:1px solid var(--line);border-radius:18px;color:var(--tx);background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 13%,var(--paper)),var(--field) 68%)}
+.cinema-menu-feature h2,.cinema-menu-feature p{margin:5px 0}
+.cinema-menu-actions,.cinema-metrics,.cinema-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:8px 14px}
+.cinema-menu-actions label,.cinema-metrics span{padding:7px 9px;background:var(--field);border:1px solid var(--line);border-radius:8px}
+.cinema-menu-actions label{display:flex;align-items:center;gap:6px;min-height:40px}
+.cinema-stage{display:grid;gap:13px;margin:auto;max-width:840px;color:var(--tx);background:var(--paper);min-width:0}
+.cinema-stage h2,.cinema-stage h3,.cinema-stage p{margin:0}
+.cinema-eyebrow{color:var(--acc);font-weight:700}
+.cinema-finale{justify-items:start;padding:clamp(8px,3vw,28px)}
+.cinema-finale>.cinema-icon{width:42px;height:42px;color:var(--acc)}
+.cinema-stage .gm-o{margin:0}
+.cinema-stage .gm-o button{white-space:normal;overflow-wrap:anywhere}
+.cinema-picture{width:min(100%,300px);aspect-ratio:4/3;overflow:hidden;background:var(--field);border:1px solid var(--line);border-radius:14px;display:grid;place-items:center}
+.cinema-picture img{width:100%;height:100%;object-fit:cover}
+.cinema-picture[data-cinema-picture=full]{width:min(150px,100%);aspect-ratio:2/3}
+.cinema-picture[data-cinema-picture=full] img{object-fit:contain}
+.cinema-cast,.cinema-ranking{margin:0;padding:0 0 0 2.1em;display:grid;gap:6px}
+.cinema-cast li,.cinema-ranking li{padding:6px 8px;border-bottom:1px solid var(--line)}
+.cinema-strip{display:flex;gap:5px}
+.cinema-strip span{display:grid;place-items:center;width:35px;aspect-ratio:1;border:1px solid var(--line);border-radius:5px;background:var(--field)}
+.cinema-strip span[data-mark=miss]{text-decoration:line-through;color:var(--tx)}
+.cinema-strip span[data-mark=win]{background:#ffb13a;color:#251600;font-weight:800}
+.cinema-clue,.cinema-emoji{padding:12px 15px;border-radius:10px;background:var(--field);border:1px solid var(--line)}
+.cinema-emoji{font-size:clamp(1.4rem,5vw,2.3rem)}
+.cinema-filters label{display:grid;gap:4px;min-width:min(137px,100%)}
+.cinema-board{overflow:auto}
+.cinema-board table{border-collapse:collapse;width:100%;text-align:start}
+.cinema-board caption{text-align:start;color:var(--mut);margin-bottom:7px}
+.cinema-board th,.cinema-board td{text-align:start;padding:8px;border-block-end:1px solid var(--line)}
+.cinema-board .cinema-mine{background:var(--field)}
+.cinema-spoilers .hero .hero-bg,.cinema-spoilers .hero .hero-p,.cinema-spoilers .cinema-search-overview{display:none}
+.cinema-spoilers .cinema-description summary{display:list-item}
+.cinema-description summary{display:none;cursor:pointer}
+.cinema-badge{display:inline-block;padding:2px 7px;border-radius:99px;background:#ffb13a;color:#251600;line-height:1.3;font-size:.8em;font-weight:800}
+.cinema-guest-cta{display:flex;align-items:center;gap:5px;white-space:nowrap}
+@media(max-width:520px){#guestBar{flex-wrap:wrap}#guestBar .gb-b{flex-wrap:wrap}.cinema-menu-feature{align-items:start;flex-direction:column}.cinema-metrics span{padding:5px 6px}.cinema-guest-cta{white-space:normal}}
+
+#gmRecord{margin-inline:auto 8px;font-size:.76rem;white-space:nowrap}
+.gm-lv button[data-lv="4"].on{background:#ffd17a;border-color:#ffd17a;color:#241400}
