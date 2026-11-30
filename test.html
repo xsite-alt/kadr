@@ -1138,7 +1138,7 @@ background:var(--paper);color:var(--tx);border-color:var(--line);font-size:1.25r
  const E=window.__adm={err:[],net:[],delay:0,vit:{cls:0,lt:0,ltms:0,inp:0}},v=E.vit;
  const push=(a,o)=>{a.push(o);if(a.length>80) a.shift();};
  const journalKey="adm:log",settingKey="adm:log:enabled";
- const build = "f0601ae2209e", htmlBytes = Number("000000552437"),expectedCache="kadry-v38";
+ const build = "8a66109dd569", htmlBytes = Number("000000552018"),expectedCache="kadry-v39";
  const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
  const embedded=window.top!==window,maxRows=200,maxBytes=200*1024;
  const read=key=>{try {return localStorage.getItem(key);} catch(e) {return null;}};
@@ -1749,17 +1749,8 @@ function homeCancelDeferred() {
  for(const job of homeIdleJobs)job.cancel(job.id);
  homeIdleJobs.clear();
 }
-function homeReserve() {
- ["soonBox","epBox","premBox","feedBox"].forEach(id=>{
-  const el=document.getElementById(id);if(!el) return;
-  let h=0;try {h=+localStorage.getItem("hh:"+id)||0;} catch(e) {}
-  if(h&&!el.children.length) el.style.minHeight=h+"px";
-  let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{el.style.minHeight="";try {localStorage.setItem("hh:"+id,String(Math.round(el.offsetHeight)));} catch(e) {}},500);}).observe(el,{childList:true});
- });
-}
 function homeLater(tok) {
  homeCancelDeferred();
- homeReserve();
  const idle=fn=>{
   const useIdle=typeof requestIdleCallback==="function"&&typeof cancelIdleCallback==="function";
   const job={id:0,cancel:useIdle?cancelIdleCallback.bind(window):clearTimeout.bind(window)};
@@ -1978,9 +1969,11 @@ async function renderFriendPage() {
  const name=fName(friend),p=friend.profile,comparison=compare(friend);
  applyProfileDecor37(root,p);
  root.innerHTML=`<button class="lnk" id="friendBack" type="button">← Назад к друзьям</button>
+    <div class="pf-hero39">
     ${profileBanner37(p)}
     <div class="pf-head"><span class="pf-av" ${avStyle(friend)}>${p.avatar_url?"":esc(name[0].toUpperCase())}</span>
       <div class="pf-name"><h2 id="friendName" tabindex="-1">${esc(name)}</h2><div class="meta">${esc(matchText(comparison))}</div></div></div>
+    </div>
     ${p.bio?'<p class="pf-bio">'+esc(p.bio)+'</p>':""}
     ${profileDetails37(p)}
     <div class="mstats"><span><b id="friendCount">—</b><small class="friend-count-word37">друзей</small></span><span><b id="friendWatched">—</b>просмотрено</span>
@@ -3840,11 +3833,13 @@ function renderProfile(previewTab) {
  applyProfileDecor37($("#profileView"),profile);
  const av=profile.avatar_url?`background-image:url('${esc(profile.avatar_url)}')`:"";
  $("#profileView").innerHTML=`
+    <div class="pf-hero39">
     ${profileBanner37(profile)}
     <div class="pf-head">
       <button class="pf-av" id="pfAv" style="${av}" aria-label="Сменить аватар">${profile.avatar_url?"":esc(name[0].toUpperCase())}<span>Изменить</span></button>
       <div class="pf-name"><h2>${esc(name)}${pinsHtml()}</h2><div class="meta">${esc(userEmail)}</div></div>
       <div class="pf-actions"><button id="pfBn" type="button">Сменить баннер</button><button id="pfEdit" type="button">Редактировать</button></div>
+    </div>
     </div>
     <p class="pf-bio ${profile.bio?"":"none"}">${profile.bio?esc(profile.bio):"Расскажите о себе: нажмите «Редактировать»."}</p>
     ${profileDetails37(profile)}
@@ -6300,7 +6295,7 @@ function admLoadGate34(){
  const allowed=document.querySelector('meta[name="admin-email"]')?.content.split(",").some(value=>value.trim().toLowerCase()===userEmail.toLowerCase());
  if(!allowed){history.replaceState(null,"",location.pathname+location.search);toast("Нет доступа к админ-панели");return;}
  const script=document.createElement("script");
- script.src="admin-v38.js";
+ script.src="admin-v39.js";
  script.onerror=()=>{script.remove();admLoad34=null;toast("Модуль админки не загрузился. Откройте #admin ещё раз.");};
  admLoad34=script;
  document.head.append(script);

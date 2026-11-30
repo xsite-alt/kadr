@@ -35,11 +35,21 @@ function profilePresentation37(row) {
  return data&&typeof data==="object"&&!Array.isArray(data)?data:{};
 }
 function profileBanner37(row) {
- return row?.banner_url?`<div class="pf-banner${profilePresentation37(row).bannerFrame?" framed37":""}" style="background-image:url('${esc(row.banner_url)}')"></div>`:"";
+ if(!row?.banner_url)return "";
+ const data=profilePresentation37(row);
+ return `<div class="pf-banner${data.bannerFrame?" framed37":""}${data.bannerView==="whole"?" whole39":""}"><img src="${esc(row.banner_url)}" alt=""></div>`;
+}
+function discordName39(value) {
+ const text=String(value||"").trim();
+ const oldLink=/^(?:https:\/\/)?discord\.com\/username\/([^/?#]+)\/?$/i.exec(text);
+ const name=(oldLink?.[1]||text).replace(/^@/,"").toLowerCase();
+ return /^[a-z0-9_.]{2,32}$/.test(name)&&!name.includes("..")?name:"";
 }
 function profileDetails37(row) {
  const data=profilePresentation37(row),links=Object.entries(profileNetworks37).map(([key,network])=>{
   const href=profileUrl37(key,data[key]);
+  const nick=key==="discord"&&!href?discordName39(data[key]):"";
+  if(nick)return `<button type="button" class="discord-copy39" data-discord-name="${esc(nick)}" aria-label="Скопировать Discord: ${esc(nick)}">Discord · ${esc(nick)}</button>`;
   return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${network.label} ↗</a>`:"";
  }).join("");
  return data.motto||data.favorites||links?`<div class="pf-custom37">${data.motto?`<strong>${esc(String(data.motto).slice(0,80))}</strong>`:""}
@@ -56,9 +66,10 @@ function profileEditor37() {
    ${input("motto","Подпись под именем",80,data.motto,"Например, «Смотрю ради саундтреков»")}
    ${input("favorites","Любимое кино",120,data.favorites,"Фильм, режиссёр или жанр")}
    <label>Акцент профиля<select name="accent">${Object.entries(profileAccents37).map(([id,label])=>`<option value="${id}" ${data.accent===id?"selected":""}>${label}</option>`).join("")}</select></label>
+   ${profile.banner_url?`<label>Показ баннера<select name="bannerView"><option value="fill">На всю ширину</option><option value="whole" ${data.bannerView==="whole"?"selected":""}>Весь кадр</option></select></label>`:""}
    <label>Форма аватара<select name="avatarShape"><option value="circle">Круг</option><option value="square" ${data.avatarShape==="square"?"selected":""}>Скруглённый квадрат</option></select></label>
    </div></fieldset>
-  <fieldset><legend>Ссылки</legend><div class="profile-fields37">${Object.entries(profileNetworks37).map(([key,network])=>input(key,network.label,220,data[key],key==="discord"?"https://discord.com/users/…":"https://…")).join("")}</div></fieldset>
+  <fieldset><legend>Ссылки</legend><div class="profile-fields37">${Object.entries(profileNetworks37).map(([key,network])=>input(key,network.label,220,data[key],key==="discord"?"Ник или ссылка":"https://…")).join("")}</div></fieldset>
   <label class="catalog-check"><input type="checkbox" name="activity" ${profile.activity_visible===false?"":"checked"}> Показывать мою активность друзьям</label>
   <p class="meta" role="status"></p><div class="acts"><button type="button" data-cancel>Отмена</button><button type="submit" class="main">Сохранить</button></div></form>`;
  const form=dialog.querySelector("form"),status=form.querySelector("[role=status]"),save=form.querySelector('[type="submit"]');
@@ -68,9 +79,10 @@ function profileEditor37() {
   if(owner!==userId||save.disabled)return;
   const fields=form.elements,presentation={...profilePresentation37(profile)};
   for(const name of ["motto","favorites","accent","avatarShape"])presentation[name]=fields[name].value.trim();
+  if(fields.bannerView)presentation.bannerView=fields.bannerView.value;
   for(const key of Object.keys(profileNetworks37)){
-   const raw=fields[key].value.trim(),url=raw?profileUrl37(key,raw):"";
-   if(raw&&!url){status.textContent="Проверьте ссылку "+profileNetworks37[key].label+". Нужен полный адрес HTTPS.";fields[key].focus();return;}
+   const raw=fields[key].value.trim(),url=raw?(profileUrl37(key,raw)||(key==="discord"?discordName39(raw):"")):"";
+   if(raw&&!url){status.textContent=key==="discord"?"Введи ник Discord или ссылку на профиль или приглашение.":"Проверьте ссылку "+profileNetworks37[key].label+". Нужен полный адрес HTTPS.";fields[key].focus();return;}
    presentation[key]=url;
   }
   save.disabled=true;status.textContent="Сохраняем…";
@@ -493,3 +505,12 @@ e.target.value="";
 if(file) await restoreBackup(file);
 };
 }
+
+
+document.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-discord-name]");
+ if(!button)return;
+ const name=button.dataset.discordName;
+ try{await navigator.clipboard.writeText(name);toast("Ник Discord скопирован");}
+ catch{toast("Ник Discord: "+name);}
+});
