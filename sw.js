@@ -1,5 +1,5 @@
 // Сервис-воркер «Поиск кадров»: оболочка сайта работает офлайн, данные (Supabase, TMDB API) всегда берутся из сети, постеры TMDB кэшируются для скорости.
-const C = "kadry-v37", IMGC = "kadry-img", SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "games-v36.js", "games-v36.css", "profile-v37.js", "profile-v37.css"];
+const C = "kadry-v38", IMGC = "kadry-img", SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "games-v36.js", "games-v36.css", "profile-v37.js", "profile-v37.css"];
 self.addEventListener("install", e => {
   // один отсутствующий файл не должен ломать установку целиком
   e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

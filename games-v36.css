@@ -3,7 +3,7 @@
 #games .gm-c i.cinema-card-icon{display:grid;place-items:center;width:43px;height:43px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--acc) 10%,var(--field));color:var(--acc);text-shadow:none}
 #games .gm-c i.cinema-card-icon .cinema-icon{width:25px;height:25px}
 #games .gm-c:not(:disabled):hover .cinema-card-icon{border-color:var(--acc)}
-.cinema-menu-feature{display:flex;align-items:end;justify-content:space-between;gap:18px;padding:clamp(15px,4vw,28px);margin-bottom:14px;border:1px solid var(--line);border-radius:18px;color:var(--tx);background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 13%,var(--paper)),var(--field) 68%)}
+.cinema-menu-feature{display:flex;align-items:end;justify-content:space-between;gap:18px;padding:clamp(15px,4vw,28px);margin-bottom:14px;border:1px solid var(--line);border-radius:18px;color:var(--tx);background:color-mix(in srgb,var(--acc) 9%,var(--paper))}
 .cinema-menu-feature h2,.cinema-menu-feature p{margin:5px 0}
 .cinema-menu-actions,.cinema-metrics,.cinema-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:8px 14px}
 .cinema-menu-actions label,.cinema-metrics span{padding:7px 9px;background:var(--field);border:1px solid var(--line);border-radius:8px}

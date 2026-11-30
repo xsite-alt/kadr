@@ -22,10 +22,18 @@ html[data-site-motion=calm] #app .tile:is(:hover,:focus-visible){transform:none}
 :is(#profileView,#friendView)[data-profile-accent=blue]{--profile-accent:#74bdfa}
 :is(#profileView,#friendView) .pf-head .pf-av{border:2px solid var(--profile-accent);border-radius:50%}
 :is(#profileView,#friendView)[data-avatar-shape=square] .pf-av{border-radius:15px}
-html #app .pf-banner.framed37{
- height:auto;padding:0;aspect-ratio:3/1;
- background-size:contain;background-color:#101014;
+html #app :is(#profileView,#friendView) .pf-banner{
+ height:clamp(104px, 16vw, 162px);padding:0;aspect-ratio:auto;
 }
+html #app .pf-banner.framed37{
+ isolation:isolate;
+ background-size:cover;background-color:#101014;
+}
+html #app .pf-banner.framed37::before,html #app .pf-banner.framed37::after{
+ content:"";position:absolute;inset:0;background-image:inherit;background-position:center;background-repeat:no-repeat;
+}
+html #app .pf-banner.framed37::before{background-size:cover;filter:blur(22px) brightness(.48);transform:scale(1.15)}
+html #app .pf-banner.framed37::after{background-size:contain}
 .pf-custom37{display:grid;gap:7px;margin:10px 0 13px;max-width:760px}
 .pf-custom37>strong{width:fit-content;max-width:100%;border-inline-start:2px solid var(--profile-accent);padding-inline-start:10px;overflow-wrap:anywhere}
 .pf-custom37>span{overflow-wrap:anywhere}
@@ -73,3 +81,21 @@ html #app .pf-banner.framed37{
 }
 
 .friend-count-word37,.friend-tv-word37{font:inherit}
+
+#profileView .pf-head,#friendView .pf-head{margin-block:8px 4px;gap:10px}
+#profileView .pf-custom37,#friendView .pf-custom37{margin-block:6px 8px}
+#profileView #pfTabs{margin-top:7px}
+#profileView #pfBody{padding-top:4px}
+#profileView #pfBody>.pf-sec{margin-block:8px 12px}
+#profileView .pf-bio.none{display:none}
+#profileView .pf-bio:empty,#friendView .pf-bio:empty{display:none}
+#searchView #found .card .acts .poster-actions{position:static;order:0;opacity:1;flex:none;margin-inline-start:auto}
+#searchView #found .card .acts{align-items:center}
+#searchView #found .card .body{min-width:0}
+#app #set [data-setting37],#set .st-in [data-setting37]{min-height:44px}
+
+html #app #guestBar .gb-b button{min-height:44px;min-width:44px}
+html[data-site-labels] #app #profileView .strip .tile .ov{
+ white-space:normal;overflow-wrap:anywhere;max-height:none;overflow:visible;text-overflow:clip;background:#10131a;
+}
+html #app #profileView .noimg.cv small{opacity:1;color:#f2f2f4;background:#181923;padding:1px 4px;border-radius:3px}

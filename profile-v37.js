@@ -35,7 +35,7 @@ function profilePresentation37(row) {
  return data&&typeof data==="object"&&!Array.isArray(data)?data:{};
 }
 function profileBanner37(row) {
- return row?.banner_url?`<div class="pf-banner${profilePresentation37(row).bannerFrame?" framed37":""}" style="background-image:url('${esc(row.banner_url)}')"></div>`:'<div class="pf-banner"></div>';
+ return row?.banner_url?`<div class="pf-banner${profilePresentation37(row).bannerFrame?" framed37":""}" style="background-image:url('${esc(row.banner_url)}')"></div>`:"";
 }
 function profileDetails37(row) {
  const data=profilePresentation37(row),links=Object.entries(profileNetworks37).map(([key,network])=>{
@@ -209,6 +209,7 @@ function renderActivity37(host,actor=null) {
     p_before_time:cursor?.happened_at??null,p_before_id:cursor?.id??null});
    if(!same())return;
    if(error)throw error;
+   if(!Array.isArray(data))throw Error("Не удалось прочитать ленту");
    list.insertAdjacentHTML("beforeend",data.map(draw).join(""));
    cursor=data.at(-1)||cursor;
    more.hidden=data.length<25;
@@ -433,4 +434,62 @@ function applyProfileDecor37(root,row) {
  const data=profilePresentation37(row);
  root.dataset.profileAccent=Object.hasOwn(profileAccents37,data.accent)?data.accent:"theme";
  root.dataset.avatarShape=data.avatarShape==="square"?"square":"circle";
+}
+
+/* ---------- резервная копия одним файлом (JSON) ---------- */
+const BK_COLS=["tmdb_id","media_type","title","year","poster","tmdb_rating","runtime","genres","status","my_rating","note","watched_at","created_at","season","episode","date_guess"];
+function exportJson() {
+if(!movies.length) return toast("Список пока пуст");act("bk");
+const prefs={};for(const k of ["th","vw","ign:"+userId]) {try {const v=localStorage.getItem(k);if(v!=null) prefs[k.replace(userId,"@")]=v;} catch(e) {}}
+const data={app:"poisk-kadrov",v:1,exported_at:new Date().toISOString(),movies:movies.map(m=>{const o={};BK_COLS.forEach(k=>{if(m[k]!==undefined) o[k]=m[k];});return o;}),prefs};
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+a.download=`poisk-kadrov-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+toast("Резервная копия скачана ("+movies.length+")");
+}
+async function restoreBackup(file,{dryRun=false}={}) {
+let data;
+try {data=JSON.parse(await file.text());} catch(err) {
+if(dryRun) throw new Error("Это не JSON-файл");
+return toast("Это не JSON-файл");
+}
+if(data?.app!=="poisk-kadrov"||!Array.isArray(data.movies)) {
+if(dryRun) throw new Error("Это не резервная копия «Поиска кадров»");
+return toast("Это не резервная копия «Поиска кадров»");
+}
+const have=new Set(movies.map(keyOf)),seen=new Set(),rows=[];
+const result={valid:0,invalid:0,duplicates:0,existing:0,rows};
+for(const m of data.movies) {
+if(!m||!Number.isSafeInteger(m.tmdb_id)||m.tmdb_id<=0||!/^(movie|tv)$/.test(m.media_type||"movie")||
+!/^(watched|watchlist)$/.test(m.status)||typeof m.title!=="string"||!m.title.trim()) {
+result.invalid++;
+continue;
+}
+const key=keyOf(m);
+if(seen.has(key)) {result.duplicates++;continue;}
+seen.add(key);
+result.valid++;
+if(have.has(key)) {result.existing++;continue;}
+const row={user_id:userId};
+BK_COLS.forEach(k=>{if(m[k]!==undefined) row[k]=m[k];});
+row.media_type=row.media_type||"movie";
+if(row.my_rating!=null) row.my_rating=Math.max(1,Math.min(10,Math.round(+row.my_rating)))||null;
+if(row.watched_at!=null&&!realCalendarDate(row.watched_at)) row.watched_at=null;
+rows.push(row);
+}
+if(dryRun) return result;
+if(!result.valid) return toast("В копии нет подходящих фильмов");
+if(!rows.length) return toast(`Все ${result.valid} фильмов из копии уже есть в списке`);
+if(!confirm(`В копии ${result.valid} фильмов, новых для вас: ${rows.length}.\nДобавить новые? Существующие записи не изменятся, ничего не удалится.`)) return;
+let err="";
+for(let i=0;i<rows.length&&!err;i+=50) {const {error}=await sb.from("movies").upsert(rows.slice(i,i+50),{onConflict:"user_id,tmdb_id,media_type",ignoreDuplicates:true});if(error) err=error.message;}
+try {const ig=data.prefs&&data.prefs["ign:@"];if(ig) {const u=new Set([...JSON.parse(localStorage.getItem("ign:"+userId)||"[]"),...JSON.parse(ig)]);localStorage.setItem("ign:"+userId,JSON.stringify([...u]));ignSet.u=null;}} catch(x) {}
+await load();toast(err?"Ошибка: "+err:"Восстановлено фильмов: "+rows.length);
+}
+
+function bindBackup38() {
+ $("#bkFile").onchange=async e=>{
+const file=e.target.files[0];
+e.target.value="";
+if(file) await restoreBackup(file);
+};
 }

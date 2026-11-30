@@ -479,7 +479,7 @@ async function cinemaFeedbackBadge() {
  if(!owner||isGuest)return new Map();
  let rows;
  try{rows=await cinemaRpc("feedback_unread");}catch{return new Map();}
- if(owner!==userId)return new Map();
+ if(owner!==userId||!Array.isArray(rows))return new Map();
  const counts=new Map(rows.map(row=>[row.ticket,Number(row.unread)]));
  const total=[...counts.values()].reduce((a,b)=>a+b,0);
  for(const el of document.querySelectorAll("[data-feedback-unread]")){
