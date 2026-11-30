@@ -50,7 +50,8 @@ def request(service, url, payload=None, headers=None, timeout=15):
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as error:
         try:
-            detail = json.loads(error.read()).get("message", "")
+            data = json.loads(error.read())
+            detail = data.get("description", data.get("message", ""))
         except (ValueError, AttributeError):
             detail = ""
         raise RemoteError(service, error.code, detail) from None
@@ -73,6 +74,9 @@ class Bridge:
             state.execute("""create table if not exists feedback_drafts (
                 chat integer primary key, action text not null, ticket text, expires integer not null)""")
 
+            state.execute("""create table if not exists feedback_screens (
+                chat integer primary key, message integer not null)""")
+
     def tg(self, method, **params):
         result = request("Telegram", self.telegram_url + method, params, timeout=35)
         if not result.get("ok"):
@@ -90,9 +94,52 @@ class Bridge:
         if keyboard:
             params["reply_markup"] = keyboard
         message = self.tg("sendMessage", **params)
+        message_id = message["message_id"]
         if ticket:
             with self.state:
-                self.state.execute("insert or replace into replies values (?,?,?)", (chat, message["message_id"], ticket))
+                self.state.execute("insert or replace into replies values (?,?,?)", (chat, message_id, ticket))
+        return message_id
+
+    def screen(self, chat, text, *, menu_buttons, ticket=None, fresh=False):
+        previous = self.state.execute("select message from feedback_screens where chat=?", (chat,)).fetchone()
+        previous_id = previous[0] if previous else None
+        current_id = previous_id
+        if previous_id is not None and not fresh:
+            try:
+                self.tg("editMessageText", chat_id=chat, message_id=previous_id, text=text, reply_markup=menu_buttons)
+            except RemoteError as error:
+                if error.status != 400:
+                    raise
+                if "message is not modified" not in error.detail.lower():
+                    current_id = None
+        else:
+            current_id = None
+        if current_id is None:
+            current_id = self.send(chat, text, keyboard=menu_buttons)
+        with self.state:
+            self.state.execute("insert or replace into feedback_screens values (?,?)", (chat, current_id))
+            if previous_id is not None:
+                self.state.execute("delete from replies where chat=? and message=?", (chat, previous_id))
+            if ticket is not None:
+                self.state.execute("insert or replace into replies values (?,?,?)", (chat, current_id, ticket))
+        if previous_id is not None and current_id != previous_id:
+            self.retire_screen(chat, previous_id)
+
+    def retire_screen(self, chat, message_id):
+        try:
+            self.tg("deleteMessage", chat_id=chat, message_id=message_id)
+            return
+        except RemoteError as error:
+            if error.status not in (400, 403):
+                return
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return
+        # An older message may no longer be deletable. Remove its obsolete controls if possible.
+        try:
+            self.tg("editMessageReplyMarkup", chat_id=chat, message_id=message_id,
+                    reply_markup={"inline_keyboard": []})
+        except (RemoteError, urllib.error.URLError, TimeoutError, OSError):
+            pass
 
     def outbox(self):
         if not self.admin:
@@ -136,7 +183,7 @@ class Bridge:
         with self.state:
             self.state.execute("delete from feedback_drafts where chat=?", (chat,))
 
-    def menu(self, chat):
+    def menu(self, chat, *, fresh=False):
         self.clear_draft(chat)
         entries = [
             [button("🔴 Сообщить об ошибке", "bug"), button("💡 Предложить идею", "idea")],
@@ -145,18 +192,18 @@ class Bridge:
         if chat == self.admin:
             entries.append([button("📥 Входящие заявки", "tickets")])
         entries.append([{"text": "↗ Открыть сайт", "url": SITE_URL}])
-        self.send(chat, "🎬 Поиск кадров · Связь\n\nВыберите, что хотите сделать.", keyboard=keyboard(*entries))
+        self.screen(chat, "🎬 Поиск кадров · Связь\n\nВыберите, что хотите сделать.", menu_buttons=keyboard(*entries), fresh=fresh)
 
     def begin_draft(self, chat, action, ticket=None):
         with self.state:
             self.state.execute("insert or replace into feedback_drafts values (?,?,?,?)",
                                (chat, action, ticket, int(time.time()) + 1800))
         titles = {"bug": "🔴 Сообщить об ошибке", "idea": "💡 Предложить идею", "reply": "✍️ Ответить в заявке"}
-        help_text = {"bug": "Что вы делали, что ожидали и что произошло?",
-                     "idea": "Что добавить или изменить? Расскажите, зачем это нужно.",
+        help_text = {"bug": "Одним сообщением опишите, что вы делали, что ожидали и что произошло.",
+                     "idea": "Одним сообщением расскажите, что добавить или изменить и зачем.",
                      "reply": "Напишите ответ одним сообщением."}
-        self.send(chat, f"{titles[action]}\n\n{help_text[action]}\n\nОтправьте текст одним сообщением.",
-                  keyboard=keyboard([button("Отмена", "menu")]))
+        self.screen(chat, f"{titles[action]}\n\n{help_text[action]}",
+                    menu_buttons=keyboard([button("Отмена", "menu")]))
 
     def create_ticket(self, chat, message, update_id, kind, text):
         who = message["from"]
@@ -164,8 +211,8 @@ class Bridge:
         ticket = self.key_for(update_id)
         self.rpc("feedback_bot_create", p_chat=chat, p_id=ticket, p_kind=kind,
                  p_message=self.valid_message(text), p_nickname=nickname)
-        self.send(chat, "✓ Заявка отправлена\n\nЗдесь придёт ответ команды сайта.",
-                  ticket, ticket_buttons(ticket, chat == self.admin))
+        self.screen(chat, "✓ Заявка отправлена\n\nЗдесь придёт ответ команды сайта.",
+                    ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin))
 
     def tickets(self, chat, inbox=False):
         self.clear_draft(chat)
@@ -182,7 +229,7 @@ class Bridge:
         if not tickets:
             lines.append("Заявок пока нет.")
         rows.append([button("‹ Меню", "menu"), {"text": "Чат на сайте ↗", "url": SITE_URL}])
-        self.send(chat, "\n\n".join(lines), keyboard=keyboard(*rows))
+        self.screen(chat, "\n\n".join(lines), menu_buttons=keyboard(*rows))
 
     def callback(self, callback, update_id):
         info = callback.get("message", {}).get("chat", {})
@@ -207,7 +254,8 @@ class Bridge:
                 if item:
                     title = "🔴 Ошибка" if item.get("kind") == "bug" else "💡 Идея"
                     state = STATES.get(item["status"], STATES["open"])
-                    self.send(chat, f"{title} · {state}\n\n{item['message']}", ticket, ticket_buttons(ticket, chat == self.admin))
+                    self.screen(chat, f"{title} · {state}\n\n{item['message']}",
+                                ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin))
                 else:
                     error_text = "Заявки больше нет в списке недавних."
             elif action == "reply":
@@ -259,7 +307,7 @@ class Bridge:
                 linked = self.rpc("feedback_bot_link", p_chat=chat, p_code=code)
                 self.send(chat, "Аккаунт связан с сайтом. Откройте «Мои заявки»." if linked else
                           "Привязка недоступна. Получите новую ссылку на сайте или проверьте, какой аккаунт уже привязан.")
-            self.menu(chat)
+            self.menu(chat, fresh=True)
             return
         if command in ("/menu", "/cancel"):
             self.menu(chat)
@@ -283,7 +331,7 @@ class Bridge:
                 self.reply(chat, ticket, update_id, status=value)
             else:
                 self.reply(chat, ticket, update_id, self.valid_message(value))
-            self.send(chat, "Сохранено в заявке.", ticket)
+            self.screen(chat, "✓ Сохранено в заявке.", ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin))
             return
         if message.get("reply_to_message") and text and not text.startswith("/"):
             row = self.state.execute("select ticket from replies where chat=? and message=?",
@@ -291,7 +339,7 @@ class Bridge:
             if row:
                 self.reply(chat, row[0], update_id, self.valid_message(text))
                 self.clear_draft(chat)
-                self.send(chat, "✓ Ответ отправлен.", row[0], ticket_buttons(row[0], chat == self.admin))
+                self.screen(chat, "✓ Ответ отправлен.", ticket=row[0], menu_buttons=ticket_buttons(row[0], chat == self.admin))
                 return
         draft = self.state.execute("select action,ticket,expires from feedback_drafts where chat=?", (chat,)).fetchone()
         if draft and not text.startswith("/"):
@@ -300,8 +348,8 @@ class Bridge:
                 self.menu(chat)
                 return
             if not text:
-                self.send(chat, "Отправьте описание текстом. Скриншот можно приложить в форме на сайте.",
-                          keyboard=keyboard([button("Отмена", "menu")]))
+                self.screen(chat, "Отправьте описание текстом. Скриншот можно приложить в форме на сайте.",
+                            menu_buttons=keyboard([button("Отмена", "menu")]))
                 return
             if action == "reply":
                 try:
@@ -310,7 +358,7 @@ class Bridge:
                     if error.service == "Supabase" and error.status in (400, 403, 404):
                         self.clear_draft(chat)
                     raise
-                self.send(chat, "✓ Ответ отправлен.", ticket, ticket_buttons(ticket, chat == self.admin))
+                self.screen(chat, "✓ Ответ отправлен.", ticket=ticket, menu_buttons=ticket_buttons(ticket, chat == self.admin))
             else:
                 self.create_ticket(chat, message, update_id, action, text)
             self.clear_draft(chat)
