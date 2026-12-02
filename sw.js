@@ -1,10 +1,19 @@
 // Сервис-воркер «Поиск кадров»: оболочка сайта работает офлайн, данные (Supabase, TMDB API) всегда берутся из сети, постеры TMDB кэшируются для скорости.
-const C = "kadry-v40", IMGC = "kadry-img", SHELL = ["./", "index.html", "manifest.webmanifest", "favicon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "games-v36.js", "games-v36.css", "profile-v37.js", "profile-v37.css"];
+const C = "kadry-v41", IMGC = "kadry-img", SHELL = ["./", "index.html", "manifest.webmanifest", "favicon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "games-v36.js", "games-v36.css", "profile-v37.js", "profile-v37.css"];
 self.addEventListener("install", e => {
   // один отсутствующий файл не должен ломать установку целиком
   e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== IMGC).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener("activate", e => {
+  e.waitUntil((async () => {
+    if (self.registration.navigationPreload) {
+      await self.registration.navigationPreload.enable().catch(() => {});
+    }
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== C && key !== IMGC).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 // Админка сверяет версию кэша с реально активным воркером.
 self.addEventListener("message", e => {
   if (e.data?.type === "kadry-cache-version") e.ports[0]?.postMessage({ cache: C });
@@ -23,7 +32,10 @@ self.addEventListener("fetch", e => {
     }
     return;
   }
-  e.respondWith(fetch(r).then(res => {
+  const response = r.mode === "navigate"
+    ? Promise.resolve(e.preloadResponse).catch(() => undefined).then(preloaded => preloaded || fetch(r))
+    : fetch(r);
+  e.respondWith(response.then(res => {
     // в кэш кладём только удачные полные ответы: 404/500 и частичные (206) не должны затирать рабочую копию
     if (res.ok && res.status !== 206) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)).catch(() => {}); }
     return res;

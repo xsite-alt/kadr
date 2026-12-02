@@ -34,13 +34,16 @@ html #app .pf-hero39 .pf-banner{
 .pf-hero39 .pf-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 62%}
 .pf-hero39 .whole39 img{object-fit:contain}
 html #app .pf-hero39 .pf-head{margin:0;padding:0;min-width:0;gap:10px}
-html #app .pf-hero39:has(.pf-banner) .pf-head{padding:12px;z-index:1}
+html #app .pf-hero39:has(.pf-banner) .pf-head{
+ --banner-shade:rgba(8,9,15,.78);
+ position:relative;padding:12px;z-index:1;background-color:var(--banner-shade);
+}
+html #app .pf-hero39:has(.pf-banner) .pf-head::before{
+ content:"";position:absolute;inset:auto 0 100%;height:52px;pointer-events:none;
+ background:linear-gradient(transparent,var(--banner-shade));
+}
 html #app :is(#profileView,#friendView) .pf-hero39 .pf-name{
  flex:0 1 auto;min-width:0;width:auto;padding:0;background:none;
-}
-html #app .pf-hero39:has(.pf-banner) .pf-banner::after{
- content:"";position:absolute;inset:0;
- background:linear-gradient(to top,rgba(8,9,15,.85),rgba(8,9,15,.26) 36%,transparent 68%);
 }
 html #app .pf-hero39:has(.pf-banner) .pf-name :is(h2,.meta){
  color:#fff;text-shadow:0 1px 2px #000,0 2px 8px #000,0 0 14px #000;
@@ -56,6 +59,11 @@ html #app .pf-hero39:has(.pf-banner) .pf-actions button{background:var(--paper)}
 }
 #app .pf-custom37{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;margin:10px 0 12px}
 .pf-about40{display:grid;gap:3px;max-width:68ch;min-width:0;overflow-wrap:anywhere}
+html[data-skin] .pf-about40,
+html[data-skin] .collection-head40 h2,
+html[data-skin] #catalogProgress:not(:empty){
+ background-color:var(--bg);border-radius:6px;box-shadow:0 0 8px 4px var(--bg);
+}
 html #app :is(#profileView,#friendView) .pf-about40 .pf-bio{
  width:auto;margin:0;padding:0;background:none;color:var(--tx);line-height:1.5;white-space:pre-wrap;
 }

@@ -1138,7 +1138,7 @@ background:var(--paper);color:var(--tx);border-color:var(--line);font-size:1.25r
  const E=window.__adm={err:[],net:[],delay:0,vit:{cls:0,lt:0,ltms:0,inp:0}},v=E.vit;
  const push=(a,o)=>{a.push(o);if(a.length>80) a.shift();};
  const journalKey="adm:log",settingKey="adm:log:enabled";
- const build = "ff12e0186f8a", htmlBytes = Number("000000551627"),expectedCache="kadry-v40";
+ const build = "cb2efee476fd", htmlBytes = Number("000000551827"),expectedCache="kadry-v41";
  const session=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
  const embedded=window.top!==window,maxRows=200,maxBytes=200*1024;
  const read=key=>{try {return localStorage.getItem(key);} catch(e) {return null;}};
@@ -1716,9 +1716,21 @@ const secHtml=(title,sub,inner,go)=>`<div class="sec"><div class="sec-h"><h2><sp
 
 function renderHome() {
  const tok=++homeTok;
- const w=movies.filter(m=>m.status==="watched"),want=movies.filter(m=>m.status==="watchlist"),r=w.filter(m=>m.my_rating);
- const avg=r.length?(r.reduce((a,m)=>a+m.my_rating,0)/r.length).toFixed(1).replace(".",","):"–";
- const hours=Math.round(w.filter(m=>m.media_type!=="tv").reduce((a,m)=>a+(m.runtime||0),0)/60);
+ const watched=[],wanted=[];
+ let watchedCount=0,wantedCount=0,rated=0,totalRating=0,minutes=0;
+ for(const m of movies){
+  if(m.status==="watched"){
+   watchedCount++;
+   if(watched.length<7)watched.push(m);
+   if(m.my_rating){rated++;totalRating+=m.my_rating;}
+   if(m.media_type!=="tv")minutes+=m.runtime||0;
+  }else if(m.status==="watchlist"){
+   wantedCount++;
+   if(wanted.length<7)wanted.push(m);
+  }
+ }
+ const avg=rated?(totalRating/rated).toFixed(1).replace(".",","):"–";
+ const hours=Math.round(minutes/60);
  const name=profile.display_name||(userEmail.split("@")[0])||"";
  $("#homeView").innerHTML=`
     <div class="greet"><h2>Привет${name?", "+esc(name):""}</h2><span class="meta">${movies.length?"Ваша коллекция: "+movies.length+" "+(movies.length%10===1&&movies.length%100!==11?"запись":"записей"):"Пока пусто, давайте начнём"}</span></div>
@@ -1726,16 +1738,16 @@ function renderHome() {
     <div id="contBox">${contHtml()}</div>
     <div id="heroBox"></div>
     <div class="stats">
-      <div class="stat"><b>${w.length}</b><span>просмотрено</span></div>
-      <div class="stat"><b>${want.length}</b><span>хочу посмотреть</span></div>
+      <div class="stat"><b>${watchedCount}</b><span>просмотрено</span></div>
+      <div class="stat"><b>${wantedCount}</b><span>хочу посмотреть</span></div>
       <div class="stat"><b>${avg}</b><span>средняя оценка</span></div>
       <div class="stat"><b>${hours}</b><span>${word37(hours,"hour")} кино</span></div>
     </div>
     <div id="epBox"></div>
     <div id="premBox"></div>
     <div id="feedBox"></div>
-    ${want.length?secHtml("Хочу посмотреть","Недавно добавленное",want.slice(0,7).map((m,i)=>tile(m,i)).join(""),"watchlist"):""}
-    ${w.length?secHtml("Недавно просмотрено","",w.slice(0,7).map((m,i)=>tile(m,i)).join(""),"watched"):""}
+    ${wanted.length?secHtml("Хочу посмотреть","Недавно добавленное",wanted.map((m,i)=>tile(m,i)).join(""),"watchlist"):""}
+    ${watched.length?secHtml("Недавно просмотрено","",watched.map((m,i)=>tile(m,i)).join(""),"watched"):""}
     <div id="recBox"></div>
     <div id="trendBox"></div>`;
  fillHero(false);loadFeed0(tok);homeLater(tok);
@@ -6293,7 +6305,7 @@ function admLoadGate34(){
  const allowed=document.querySelector('meta[name="admin-email"]')?.content.split(",").some(value=>value.trim().toLowerCase()===userEmail.toLowerCase());
  if(!allowed){history.replaceState(null,"",location.pathname+location.search);toast("Нет доступа к админ-панели");return;}
  const script=document.createElement("script");
- script.src="admin-v40.js";
+ script.src="admin-v41.js";
  script.onerror=()=>{script.remove();admLoad34=null;toast("Модуль админки не загрузился. Откройте #admin ещё раз.");};
  admLoad34=script;
  document.head.append(script);
